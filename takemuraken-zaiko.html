@@ -211,7 +211,7 @@ function pushState(){
       updatedBy:cloud.user.email||cloud.user.uid
     }).then(function(){setSync('☁️ Firebaseに保存済み')})
       .catch(function(e){setSync('⚠️ 同期できません（'+e.code+'）— この端末には保存されています')});
-  },1000);
+  },600);
 }
 function subscribe(){
   cloud.db.collection('zaiko').doc(DOC).onSnapshot(function(snap){
@@ -223,7 +223,20 @@ function subscribe(){
       state.items=d.items;state.months=d.months||{};state.seeded=true;
       saveLocal();cloud.applying=false;
       setSync('☁️ Firebaseと同期済み');
-      show(document.querySelector('nav button.on').getAttribute('data-v'));
+      var cur=document.querySelector('nav button.on').getAttribute('data-v');
+      var typing=document.activeElement&&document.activeElement.tagName==='INPUT';
+      if(cur==='count'&&typing){
+        // realtime update from another device while typing here:
+        // refresh amounts/total without stealing focus from the input
+        var q=qtys(monthKey());
+        state.items.forEach(function(it){
+          var el=$('amt-'+it.id);
+          if(el)el.textContent=fmt(it.price*(+q[it.id]||0));
+          var inp=document.querySelector('.qtywrap input[data-id="'+it.id+'"]');
+          if(inp&&inp!==document.activeElement)inp.value=(q[it.id]===undefined||q[it.id]===null)?'':q[it.id];
+        });
+        renderTotal();
+      }else show(cur);
     }
   },function(err){setSync('⚠️ 同期できません（'+err.code+'）— この端末には保存されています')});
 }
