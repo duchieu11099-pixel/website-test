@@ -56,6 +56,8 @@ nav button.on{color:var(--accent);font-weight:700}
   <h1>竹むら軒　棚卸</h1>
   <p class="sub">月末の在庫数量を入力すると、金額を自動で計算します</p>
   <div class="sync" id="sync"></div>
+  <div class="sync" id="presence"></div>
+  <div class="sync" id="audit"></div>
   <div id="view-count">
     <div class="monthbar">
       <select id="selY"></select><span>年</span><select id="selM"></select><span>月</span>
@@ -103,7 +105,7 @@ var FIREBASE_CONFIG = {
 };
 var SEED=[["株式会社菅野製麺所　埼玉支社", "AKY１２ウェーブ　１段", 1633, "段", 67], ["株式会社菅野製麺所　埼玉支社", "SZ10もみS　１段", 2074, "段", 36], ["株式会社プレコフーズ　プレコエムユニット", "豚スープ", 4788, "個", 5.5], ["株式会社プレコフーズ　プレコエムユニット", "豚うで肉・ブロック", 778, "個", 68], ["株式会社プレコフーズ　プレコエムユニット", "豚背脂（国産）", 373, "個", 13], ["ちば醤油株式会社", "INGS CC醤油BIB", 18360, "個", 2.7], ["株式会社IZUMIYA", "ラーメンコショー　90g", 454, "個", 10], ["株式会社IZUMIYA", "キッコーマン　芳醇濃口醤油HP　1.8L", 529, "本", 0.5], ["株式会社IZUMIYA", "ギャバン　ホワイトペッパーパウダー 1kg", 3499, "個", 0.6], ["株式会社IZUMIYA", "ギャバン　一味唐辛子　80g", 421, "個", 12], ["株式会社IZUMIYA", "ジェフダ　おろしにんにく　1kg", 799, "個", 0.5], ["株式会社IZUMIYA", "ジェフダ　サラダ油　1500g", 529, "個", 1.3], ["株式会社IZUMIYA", "ジェフダ　スペシャルおろし生姜", 853, "個", 1.5], ["株式会社IZUMIYA", "ジェフダ　マヨネーズ　チューブ　1kg", 594, "本", 0.4], ["株式会社IZUMIYA", "ジェフダ　純正ラード", 7020, "個", 12], ["株式会社IZUMIYA", "ジェフダプラス　みりん風調味料　1.8L", 378, "本", 0.1], ["株式会社IZUMIYA", "ヘイコー　不織布エプロン白 50枚入", 517, "袋", 2], ["株式会社IZUMIYA", "ベストプラネット　匠庵職人のだしパック極味　50g20入", 1350, "袋", 1], ["株式会社IZUMIYA", "ミツカン　りんご酢（プラ）1.8L", 670, "本", 1.3], ["株式会社IZUMIYA", "ミツカン　酢　ペットボトル", 481, "本", 2], ["株式会社IZUMIYA", "ヤマサ　フレーブ", 1631, "個", 2.9], ["株式会社IZUMIYA", "一番食品　辛味噌Y　SPアルミ　1kg", 1698, "個", 7], ["株式会社IZUMIYA", "嘉垣貿易　一味唐辛子　1kg", 1253, "個", 1.8], ["株式会社IZUMIYA", "山海　ラーメン用焼のり（波）4切　400枚", 2646, "袋", 2.5], ["株式会社IZUMIYA", "創味 INGS特製ネギたれ", 1404, "個", 0.8], ["株式会社IZUMIYA", "創味　シャンタン", 918, "個", 1.8], ["株式会社IZUMIYA", "上白糖", 248, "個", 0.5], ["株式会社IZUMIYA", "ごま油", 1922, "本", 0.4], ["株式会社NIGITA", "キリン一番搾り小瓶 P箱入 334ml", 201, "本", 26], ["株式会社NIGITA", "キリン 氷結 無糖レモン Alc7% 缶 350ml", 167, "缶", 26], ["株式会社NIGITA", "コカ コーラ缶 160ml", 124, "缶", 13], ["株式会社NIGITA", "サントリー 角ハイボール缶　350ml", 191, "缶", 30], ["株式会社NIGITA", "ミニッツメイド　オレンジ 100 紙パック　1L", 379, "本", 1.8], ["株式会社フードサプライ", "にら　束", 238, "束", 10], ["株式会社フードサプライ", "ムキニンニク", 724, "個", 0], ["株式会社フードサプライ", "【FS】玉子　Mケース", 4104, "ケース", 0], ["株式会社フードサプライ", "生姜（中国産）", 702, "個", 1.1], ["株式会社フードサプライ", "長ネギケース", 1674, "ケース", 1], ["株式会社フードサプライ", "白髪ねぎ", 724, "個", 1], ["丸勝かつおぶし株式会社", "いりこWP【箱】", 1080, "箱", 0.6], ["丸松物産株式会社", "INGS中細（濃）メンマ1kg", 11880, "個", 13], ["高瀬物産株式会社（センター）", "創味　INGS特製チャーシューだれ", 8556, "個", 0.6], ["高瀬物産株式会社（センター）", "和弘　IG味噌たれ", 12884, "個", 1.8], ["静光産業株式会社", "LK-18　No.18規格袋（紐付）　100枚", 594, "袋", 0], ["静光産業株式会社", "アスペン元禄箸　H-42", 7095, "個", null], ["静光産業株式会社", "カウンタークロス厚手（KS）　赤", 858, "枚", 0.8], ["静光産業株式会社", "カウンタークロス厚手（KS）　緑", 858, "枚", null], ["静光産業株式会社", "スポンジエースS", 132, "個", null], ["静光産業株式会社", "その他消耗品", 693, "個", null], ["静光産業株式会社", "ゴム手", 825, "個", null], ["日栄商事株式会社", "VPS 中性洗剤 ヘチマコンクパウチ 750g6倍希釈【ケース】", 2332, "ケース", 0], ["日栄商事株式会社", "イーグル　アルルコール　4.5L　【バラ】", 2508, "本", 0], ["日栄商事株式会社", "リーテック　ラテックス手袋（STD）　No.310　Mサイズ 100枚", 1529, "箱", 0.5], ["日栄商事株式会社", "リケン（元 三井）ハイラップ 30cm×100m　【バラ】", 440, "個", 5], ["日栄商事株式会社", "元禄箸 アスペン（オレンジ）100本×50　【ケース】", 8525, "ケース", 0.3], ["日栄商事株式会社", "紙エプロン8折 395×600mm 50枚入", 440, "袋", 2], ["日栄商事株式会社", "福助　ニューポリ袋03ヒモ付　No18（38×53）100枚", 1441, "袋", 0.3], ["日栄商事株式会社", "楊枝 袋入 1000", 660, "袋", 0.8], ["有限会社天辺ダッシュカンパニー", "DMS香味油（5kg）", 19910, "個", 3]];
 var SEED_MONTH='2026-12';
-var state={items:[],months:{},seeded:false};
+var state={items:[],months:{},audit:{},seeded:false};
 var cloud={on:false,auth:null,db:null,user:null,applying:false,timer:null};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -136,8 +138,10 @@ function renderList(){
       if(raw==='')delete qtys(monthKey())[id];else qtys(monthKey())[id]=parseNum(raw);
       var it=state.items.filter(function(x){return x.id===id})[0];
       $('amt-'+id).textContent=fmt(it.price*(qtys(monthKey())[id]||0));
-      renderTotal();saveLocal();pushState();
+      renderTotal();markAudit();saveLocal();pushState();
     });
+    inp.addEventListener('focus',function(){var it2=state.items.filter(function(x){return x.id===inp.getAttribute('data-id')})[0];setPresence(it2?it2.name:'')});
+    inp.addEventListener('blur',function(){setPresence('')});
   });
   renderTotal();
 }
@@ -193,7 +197,7 @@ $('search').addEventListener('input',renderList);
   $('selY').innerHTML=html;html='';
   for(var m=1;m<=12;m++)html+='<option value="'+m+'"'+(m===now.getMonth()+1?' selected':'')+'>'+m+'</option>';
   $('selM').innerHTML=html;
-  $('selY').addEventListener('change',renderList);$('selM').addEventListener('change',renderList);
+  $('selY').addEventListener('change',function(){renderList();renderAudit()});$('selM').addEventListener('change',function(){renderList();renderAudit()});
 })();
 /* ---------- Firebase ---------- */
 function setSync(t){$('sync').textContent=t}
@@ -206,7 +210,7 @@ function pushState(){
   clearTimeout(cloud.timer);setSync('保存中…');
   cloud.timer=setTimeout(function(){
     cloud.db.collection('zaiko').doc(DOC).set({
-      items:state.items,months:state.months,
+      items:state.items,months:state.months,audit:state.audit||{},
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
       updatedBy:cloud.user.email||cloud.user.uid
     }).then(function(){setSync('☁️ Firebaseに保存済み')})
@@ -220,7 +224,7 @@ function subscribe(){
     var d=snap.data()||{};
     if(Array.isArray(d.items)&&d.items.length){
       cloud.applying=true;
-      state.items=d.items;state.months=d.months||{};state.seeded=true;
+      state.items=d.items;state.months=d.months||{};state.audit=d.audit||{};state.seeded=true;renderAudit();
       saveLocal();cloud.applying=false;
       setSync('☁️ Firebaseと同期済み');
       var cur=document.querySelector('nav button.on').getAttribute('data-v');
@@ -240,6 +244,40 @@ function subscribe(){
     }
   },function(err){setSync('⚠️ 同期できません（'+err.code+'）— この端末には保存されています')});
 }
+
+function markAudit(){
+  if(!cloud.user)return;
+  if(!state.audit)state.audit={};
+  state.audit[monthKey()]={by:cloud.user.email||cloud.user.uid,at:new Date().toISOString()};
+  renderAudit();
+}
+function renderAudit(){
+  var a=(state.audit||{})[monthKey()];
+  $('audit').textContent=a?('最終入力: '+a.by+'（'+new Date(a.at).toLocaleString('ja-JP')+'）'):'';
+}
+var presenceTimer=null;
+function setPresence(editing){
+  if(!cloud.on||!cloud.user)return;
+  var upd={};upd[cloud.user.uid]={email:cloud.user.email||cloud.user.uid,editing:editing||'',at:Date.now()};
+  cloud.db.collection('zaiko').doc('presence-takemuraken').set(upd,{merge:true}).catch(function(){});
+}
+function subscribePresence(){
+  cloud.db.collection('zaiko').doc('presence-takemuraken').onSnapshot(function(snap){
+    var d=snap.data()||{},now=Date.now(),parts=[];
+    Object.keys(d).forEach(function(uid){
+      var p=d[uid];if(!p||now-(p.at||0)>45000)return;
+      parts.push(p.email+(p.editing?'（入力中: '+p.editing+'）':''));
+    });
+    $('presence').textContent=parts.length?('🟢 オンライン: '+parts.join('、')):'';
+  },function(){});
+  setPresence('');
+  clearInterval(presenceTimer);
+  presenceTimer=setInterval(function(){setPresence(document.activeElement&&document.activeElement.getAttribute? (function(){var id=document.activeElement.getAttribute('data-id');var it=id?state.items.filter(function(x){return x.id===id})[0]:null;return it?it.name:''})():'')},15000);
+  window.addEventListener('beforeunload',function(){
+    var upd={};upd[cloud.user.uid]={email:cloud.user.email||'',editing:'',at:0};
+    cloud.db.collection('zaiko').doc('presence-takemuraken').set(upd,{merge:true}).catch(function(){});
+  });
+}
 function startCloud(){
   $('gate').classList.add('show');
   var files=['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'],left=files.length;
@@ -251,7 +289,7 @@ function startCloud(){
       try{cloud.db.enablePersistence({synchronizeTabs:true})}catch(e){}
       cloud.auth.onAuthStateChanged(function(u){
         cloud.user=u;renderWho();
-        if(u){$('gate').classList.remove('show');subscribe()}
+        if(u){$('gate').classList.remove('show');subscribe();subscribePresence();renderAudit()}
         else{$('gate').classList.add('show');$('lgPass').value=''}
       });
     }};
