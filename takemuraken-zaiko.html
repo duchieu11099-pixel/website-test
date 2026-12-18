@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>竹むら軒 棚卸 – 在庫金額計算</title>
+<style>
+:root{--bg:#0d1020;--card:#1b2040;--card2:#232a52;--text:#eef0ff;--muted:#9aa3cc;--accent:#7c8cff;--border:#2e3560;--danger:#ff7b7b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;padding-bottom:150px}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 0}
+.whoami{text-align:center;color:var(--muted);font-size:.85rem}.whoami a{color:var(--accent)}
+h1{text-align:center;color:var(--accent);margin:10px 0 4px;font-size:1.7rem}
+.sub{text-align:center;color:var(--muted);margin:0 0 6px;font-size:.92rem}
+.sync{text-align:center;font-size:.8rem;color:var(--muted);min-height:1em}
+.monthbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0}
+.monthbar select{background:var(--card);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:10px 14px;font-size:1.05rem}
+.suphead{color:var(--accent);font-weight:700;margin:20px 2px 8px;font-size:.95rem}
+.item{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.item .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item .name{font-size:1.05rem;font-weight:600}
+.item .amt{font-size:1.05rem;white-space:nowrap}
+.item .bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.item .price{color:var(--muted)}
+.qtywrap{display:flex;align-items:center;gap:4px;background:#12162a;border:2px solid var(--border);border-radius:12px;padding:0 10px}
+.qtywrap input{width:90px;background:none;border:none;color:var(--text);font-size:1.1rem;padding:10px 0;text-align:right;outline:none}
+.qtywrap span{color:var(--muted)}
+.totalbar{position:fixed;left:0;right:0;bottom:64px;background:#141936;border-top:1px solid var(--border);padding:10px 18px;display:flex;justify-content:space-between;align-items:flex-end;max-width:640px;margin:0 auto}
+.totalbar .lbl{color:var(--muted);font-size:.85rem}.totalbar .big{font-size:1.6rem;font-weight:700}
+.totalbar .right{text-align:right}
+nav{position:fixed;left:0;right:0;bottom:0;background:#10142c;border-top:1px solid var(--border);display:flex;max-width:640px;margin:0 auto;height:64px}
+nav button{flex:1;background:none;border:none;color:var(--muted);font-size:.85rem;cursor:pointer}
+nav button.on{color:var(--accent);font-weight:700}
+.mitem{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.mitem .r1{display:flex;justify-content:space-between;gap:8px}
+.mitem input,.mitem select{background:#12162a;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 8px;font-size:.95rem}
+.mitem .nm{width:100%;margin-bottom:8px}
+.mitem .row{display:flex;gap:6px;flex-wrap:wrap}.mitem .row input{width:90px}.mitem .row .sup{flex:1;min-width:140px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 18px;font-size:1rem;cursor:pointer}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.danger{background:none;color:var(--danger);padding:7px 8px}
+.addrow{display:flex;gap:8px;margin:14px 0}
+.hist{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;cursor:pointer}
+.gate{position:fixed;inset:0;background:rgba(8,10,22,.96);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.gate.show{display:flex}
+.gate .box{background:var(--card);border-radius:18px;padding:24px;width:100%;max-width:380px}
+.gate input{width:100%;background:#12162a;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px;margin:8px 0;font-size:1rem}
+.gate .btn{width:100%;margin-top:10px}
+.err{color:var(--danger);font-size:.9rem;min-height:1.2em;margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#2a3160;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:200;max-width:90%}
+.search{width:100%;background:var(--card);border:2px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-size:1rem;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="whoami" id="whoami"></div>
+  <h1>竹むら軒　棚卸</h1>
+  <p class="sub">月末の在庫数量を入力すると、金額を自動で計算します</p>
+  <div class="sync" id="sync"></div>
+  <div id="view-count">
+    <div class="monthbar">
+      <select id="selY"></select><span>年</span><select id="selM"></select><span>月</span>
+    </div>
+    <input class="search" id="search" placeholder="品目を検索">
+    <div id="list"></div>
+  </div>
+  <div id="view-master" style="display:none">
+    <div class="addrow"><button class="btn" id="addItem">＋ 品目を追加</button></div>
+    <div id="master"></div>
+  </div>
+  <div id="view-history" style="display:none">
+    <div id="history"></div>
+  </div>
+</div>
+<div class="totalbar" id="totalbar">
+  <div><div class="lbl">合計金額</div><div class="big" id="total">¥0</div></div>
+  <div class="right"><div class="lbl">入力済み</div><div id="entered">0 / 0</div></div>
+</div>
+<nav>
+  <button data-v="count" class="on">📋<br>棚卸</button>
+  <button data-v="master">🏷️<br>品目マスタ</button>
+  <button data-v="history">🗓️<br>履歴</button>
+</nav>
+<div class="gate" id="gate"><div class="box">
+  <h2 style="margin-top:0">ログイン</h2>
+  <form id="loginForm">
+    <input id="lgEmail" type="email" placeholder="メールアドレス" autocomplete="username" required>
+    <input id="lgPass" type="password" placeholder="パスワード" autocomplete="current-password" required>
+    <button class="btn" type="submit">ログイン</button>
+  </form>
+  <div class="err" id="lgErr"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+var KEY='zaikoTakemuraken_v1';
+var DOC='state-takemuraken';
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCN0PLODPT_2md8C-vn9g-Iwppy4-7c_Es",
+  authDomain: "takemura-zaiko.firebaseapp.com",
+  projectId: "takemura-zaiko",
+  storageBucket: "takemura-zaiko.firebasestorage.app",
+  messagingSenderId: "75919418188",
+  appId: "1:75919418188:web:8bee4cd5f9afd7e2c665e9"
+};
+var SEED=[["株式会社菅野製麺所　埼玉支社", "AKY１２ウェーブ　１段", 1633, "段", 67], ["株式会社菅野製麺所　埼玉支社", "SZ10もみS　１段", 2074, "段", 36], ["株式会社プレコフーズ　プレコエムユニット", "豚スープ", 4788, "個", 5.5], ["株式会社プレコフーズ　プレコエムユニット", "豚うで肉・ブロック", 778, "個", 68], ["株式会社プレコフーズ　プレコエムユニット", "豚背脂（国産）", 373, "個", 13], ["ちば醤油株式会社", "INGS CC醤油BIB", 18360, "個", 2.7], ["株式会社IZUMIYA", "ラーメンコショー　90g", 454, "個", 10], ["株式会社IZUMIYA", "キッコーマン　芳醇濃口醤油HP　1.8L", 529, "本", 0.5], ["株式会社IZUMIYA", "ギャバン　ホワイトペッパーパウダー 1kg", 3499, "個", 0.6], ["株式会社IZUMIYA", "ギャバン　一味唐辛子　80g", 421, "個", 12], ["株式会社IZUMIYA", "ジェフダ　おろしにんにく　1kg", 799, "個", 0.5], ["株式会社IZUMIYA", "ジェフダ　サラダ油　1500g", 529, "個", 1.3], ["株式会社IZUMIYA", "ジェフダ　スペシャルおろし生姜", 853, "個", 1.5], ["株式会社IZUMIYA", "ジェフダ　マヨネーズ　チューブ　1kg", 594, "本", 0.4], ["株式会社IZUMIYA", "ジェフダ　純正ラード", 7020, "個", 12], ["株式会社IZUMIYA", "ジェフダプラス　みりん風調味料　1.8L", 378, "本", 0.1], ["株式会社IZUMIYA", "ヘイコー　不織布エプロン白 50枚入", 517, "袋", 2], ["株式会社IZUMIYA", "ベストプラネット　匠庵職人のだしパック極味　50g20入", 1350, "袋", 1], ["株式会社IZUMIYA", "ミツカン　りんご酢（プラ）1.8L", 670, "本", 1.3], ["株式会社IZUMIYA", "ミツカン　酢　ペットボトル", 481, "本", 2], ["株式会社IZUMIYA", "ヤマサ　フレーブ", 1631, "個", 2.9], ["株式会社IZUMIYA", "一番食品　辛味噌Y　SPアルミ　1kg", 1698, "個", 7], ["株式会社IZUMIYA", "嘉垣貿易　一味唐辛子　1kg", 1253, "個", 1.8], ["株式会社IZUMIYA", "山海　ラーメン用焼のり（波）4切　400枚", 2646, "袋", 2.5], ["株式会社IZUMIYA", "創味 INGS特製ネギたれ", 1404, "個", 0.8], ["株式会社IZUMIYA", "創味　シャンタン", 918, "個", 1.8], ["株式会社IZUMIYA", "上白糖", 248, "個", 0.5], ["株式会社IZUMIYA", "ごま油", 1922, "本", 0.4], ["株式会社NIGITA", "キリン一番搾り小瓶 P箱入 334ml", 201, "本", 26], ["株式会社NIGITA", "キリン 氷結 無糖レモン Alc7% 缶 350ml", 167, "缶", 26], ["株式会社NIGITA", "コカ コーラ缶 160ml", 124, "缶", 13], ["株式会社NIGITA", "サントリー 角ハイボール缶　350ml", 191, "缶", 30], ["株式会社NIGITA", "ミニッツメイド　オレンジ 100 紙パック　1L", 379, "本", 1.8], ["株式会社フードサプライ", "にら　束", 238, "束", 10], ["株式会社フードサプライ", "ムキニンニク", 724, "個", 0], ["株式会社フードサプライ", "【FS】玉子　Mケース", 4104, "ケース", 0], ["株式会社フードサプライ", "生姜（中国産）", 702, "個", 1.1], ["株式会社フードサプライ", "長ネギケース", 1674, "ケース", 1], ["株式会社フードサプライ", "白髪ねぎ", 724, "個", 1], ["丸勝かつおぶし株式会社", "いりこWP【箱】", 1080, "箱", 0.6], ["丸松物産株式会社", "INGS中細（濃）メンマ1kg", 11880, "個", 13], ["高瀬物産株式会社（センター）", "創味　INGS特製チャーシューだれ", 8556, "個", 0.6], ["高瀬物産株式会社（センター）", "和弘　IG味噌たれ", 12884, "個", 1.8], ["静光産業株式会社", "LK-18　No.18規格袋（紐付）　100枚", 594, "袋", 0], ["静光産業株式会社", "アスペン元禄箸　H-42", 7095, "個", null], ["静光産業株式会社", "カウンタークロス厚手（KS）　赤", 858, "枚", 0.8], ["静光産業株式会社", "カウンタークロス厚手（KS）　緑", 858, "枚", null], ["静光産業株式会社", "スポンジエースS", 132, "個", null], ["静光産業株式会社", "その他消耗品", 693, "個", null], ["静光産業株式会社", "ゴム手", 825, "個", null], ["日栄商事株式会社", "VPS 中性洗剤 ヘチマコンクパウチ 750g6倍希釈【ケース】", 2332, "ケース", 0], ["日栄商事株式会社", "イーグル　アルルコール　4.5L　【バラ】", 2508, "本", 0], ["日栄商事株式会社", "リーテック　ラテックス手袋（STD）　No.310　Mサイズ 100枚", 1529, "箱", 0.5], ["日栄商事株式会社", "リケン（元 三井）ハイラップ 30cm×100m　【バラ】", 440, "個", 5], ["日栄商事株式会社", "元禄箸 アスペン（オレンジ）100本×50　【ケース】", 8525, "ケース", 0.3], ["日栄商事株式会社", "紙エプロン8折 395×600mm 50枚入", 440, "袋", 2], ["日栄商事株式会社", "福助　ニューポリ袋03ヒモ付　No18（38×53）100枚", 1441, "袋", 0.3], ["日栄商事株式会社", "楊枝 袋入 1000", 660, "袋", 0.8], ["有限会社天辺ダッシュカンパニー", "DMS香味油（5kg）", 19910, "個", 3]];
+var SEED_MONTH='2026-12';
+var state={items:[],months:{},seeded:false};
+var cloud={on:false,auth:null,db:null,user:null,applying:false,timer:null};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function uid(){return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function fmt(n){return '¥'+n.toLocaleString('ja-JP',{maximumFractionDigits:2})}
+function parseNum(s){var n=parseFloat(String(s==null?'':s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0)}).replace(/[．。]/g,'.').replace(/[^0-9.]/g,''));return (isFinite(n)&&n>0)?n:0}
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3500)}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items){state=s}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function seed(){if(state.seeded)return;if(!state.items.length){state.months[SEED_MONTH]={};SEED.forEach(function(d){var it={id:uid(),supplier:d[0],name:d[1],price:d[2],unit:d[3]};state.items.push(it);if(d[4]!==null&&d[4]!==undefined)state.months[SEED_MONTH][it.id]=d[4]})}state.seeded=true;saveLocal()}
+function monthKey(){return $('selY').value+'-'+String($('selM').value).padStart(2,'0')}
+function qtys(mk){if(!state.months[mk])state.months[mk]={};return state.months[mk]}
+function monthTotal(mk){var q=state.months[mk]||{},t=0,c=0;state.items.forEach(function(it){var v=q[it.id];if(v!==undefined&&v!==null&&v!==''){t+=it.price*(+v||0);c++}});return{total:Math.round(t*100)/100,count:c}}
+function renderList(){
+  var mk=monthKey(),q=qtys(mk),kw=$('search').value.trim();
+  var html='',lastSup=null;
+  state.items.forEach(function(it){
+    if(kw&&it.name.indexOf(kw)<0&&it.supplier.indexOf(kw)<0)return;
+    if(it.supplier!==lastSup){html+='<div class="suphead">'+esc(it.supplier||'その他')+'</div>';lastSup=it.supplier}
+    var v=(q[it.id]===undefined||q[it.id]===null)?'':q[it.id];
+    var amt=it.price*(+v||0);
+    html+='<div class="item"><div class="top"><div class="name">'+esc(it.name)+'</div><div class="amt" id="amt-'+it.id+'">'+fmt(amt)+'</div></div>'
+      +'<div class="bottom"><div class="price">'+esc(it.unit)+' ・ '+fmt(it.price)+'</div>'
+      +'<div class="qtywrap"><input inputmode="decimal" data-id="'+it.id+'" value="'+esc(v)+'" placeholder="0"><span>'+esc(it.unit)+'</span></div></div></div>';
+  });
+  $('list').innerHTML=html||'<p class="sub">品目がありません</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('.qtywrap input'),function(inp){
+    inp.addEventListener('input',function(){
+      var id=inp.getAttribute('data-id'),raw=inp.value.trim();
+      if(raw==='')delete qtys(monthKey())[id];else qtys(monthKey())[id]=parseNum(raw);
+      var it=state.items.filter(function(x){return x.id===id})[0];
+      $('amt-'+id).textContent=fmt(it.price*(qtys(monthKey())[id]||0));
+      renderTotal();saveLocal();pushState();
+    });
+  });
+  renderTotal();
+}
+function renderTotal(){var r=monthTotal(monthKey());$('total').textContent=fmt(r.total);$('entered').textContent=r.count+' / '+state.items.length}
+function renderMaster(){
+  var html='';
+  state.items.forEach(function(it,i){
+    html+='<div class="mitem"><input class="nm" data-i="'+i+'" data-f="name" value="'+esc(it.name)+'">'
+      +'<div class="row"><input data-i="'+i+'" data-f="price" inputmode="decimal" value="'+it.price+'" title="単価">'
+      +'<input data-i="'+i+'" data-f="unit" value="'+esc(it.unit)+'" title="単位" style="width:60px">'
+      +'<input class="sup" data-i="'+i+'" data-f="supplier" value="'+esc(it.supplier)+'" title="仕入先">'
+      +'<button class="btn danger" data-del="'+i+'">削除</button></div></div>';
+  });
+  $('master').innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll('#master input'),function(inp){
+    inp.addEventListener('change',function(){
+      var it=state.items[+inp.getAttribute('data-i')],f=inp.getAttribute('data-f');
+      it[f]=(f==='price')?parseNum(inp.value):inp.value.trim();
+      saveLocal();pushState();toast('保存しました');
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){
+    b.addEventListener('click',function(){
+      var it=state.items[+b.getAttribute('data-del')];
+      if(!confirm('「'+it.name+'」を削除しますか？'))return;
+      state.items.splice(+b.getAttribute('data-del'),1);
+      saveLocal();pushState();renderMaster();
+    });
+  });
+}
+function renderHistory(){
+  var keys=Object.keys(state.months).sort().reverse(),html='';
+  keys.forEach(function(mk){var r=monthTotal(mk);if(!r.count)return;
+    var p=mk.split('-');
+    html+='<div class="hist" data-mk="'+mk+'"><div>'+p[0]+'年'+(+p[1])+'月<div style="color:var(--muted);font-size:.85rem">入力済み '+r.count+' / '+state.items.length+'</div></div><div style="font-size:1.2rem;font-weight:700">'+fmt(r.total)+'</div></div>';
+  });
+  $('history').innerHTML=html||'<p class="sub">履歴はまだありません</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('.hist'),function(el){
+    el.addEventListener('click',function(){var p=el.getAttribute('data-mk').split('-');$('selY').value=p[0];$('selM').value=String(+p[1]);show('count')});
+  });
+}
+function show(v){
+  ['count','master','history'].forEach(function(x){$('view-'+x).style.display=(x===v)?'':'none'});
+  Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v)});
+  $('totalbar').style.display=(v==='count')?'flex':'none';
+  if(v==='count')renderList();if(v==='master')renderMaster();if(v==='history')renderHistory();
+}
+Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-v'))})});
+$('addItem').addEventListener('click',function(){state.items.push({id:uid(),supplier:'',name:'新しい品目',price:0,unit:'個'});saveLocal();pushState();renderMaster()});
+$('search').addEventListener('input',renderList);
+(function(){var now=new Date(),y=now.getFullYear(),html='';
+  for(var i=y-2;i<=y+1;i++)html+='<option'+(i===y?' selected':'')+'>'+i+'</option>';
+  $('selY').innerHTML=html;html='';
+  for(var m=1;m<=12;m++)html+='<option value="'+m+'"'+(m===now.getMonth()+1?' selected':'')+'>'+m+'</option>';
+  $('selM').innerHTML=html;
+  $('selY').addEventListener('change',renderList);$('selM').addEventListener('change',renderList);
+})();
+/* ---------- Firebase ---------- */
+function setSync(t){$('sync').textContent=t}
+function renderWho(){
+  $('whoami').innerHTML=cloud.user?('ログイン中: '+esc(cloud.user.email)+'　<a href="#" id="logout">ログアウト</a>'):'';
+  var lo=$('logout');if(lo)lo.addEventListener('click',function(e){e.preventDefault();cloud.auth.signOut()});
+}
+function pushState(){
+  if(!cloud.on||!cloud.user||cloud.applying)return;
+  clearTimeout(cloud.timer);setSync('保存中…');
+  cloud.timer=setTimeout(function(){
+    cloud.db.collection('zaiko').doc(DOC).set({
+      items:state.items,months:state.months,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy:cloud.user.email||cloud.user.uid
+    }).then(function(){setSync('☁️ Firebaseに保存済み')})
+      .catch(function(e){setSync('⚠️ 同期できません（'+e.code+'）— この端末には保存されています')});
+  },1000);
+}
+function subscribe(){
+  cloud.db.collection('zaiko').doc(DOC).onSnapshot(function(snap){
+    if(snap.metadata.hasPendingWrites)return;
+    if(!snap.exists){pushState();return}
+    var d=snap.data()||{};
+    if(Array.isArray(d.items)&&d.items.length){
+      cloud.applying=true;
+      state.items=d.items;state.months=d.months||{};state.seeded=true;
+      saveLocal();cloud.applying=false;
+      setSync('☁️ Firebaseと同期済み');
+      show(document.querySelector('nav button.on').getAttribute('data-v'));
+    }
+  },function(err){setSync('⚠️ 同期できません（'+err.code+'）— この端末には保存されています')});
+}
+function startCloud(){
+  $('gate').classList.add('show');
+  var files=['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'],left=files.length;
+  files.forEach(function(f){var sc=document.createElement('script');sc.async=false;
+    sc.src='https://www.gstatic.com/firebasejs/10.12.0/'+f;
+    sc.onload=function(){if(--left===0){
+      try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){$('lgErr').textContent='設定が正しくありません。';return}
+      cloud.on=true;cloud.auth=firebase.auth();cloud.db=firebase.firestore();
+      try{cloud.db.enablePersistence({synchronizeTabs:true})}catch(e){}
+      cloud.auth.onAuthStateChanged(function(u){
+        cloud.user=u;renderWho();
+        if(u){$('gate').classList.remove('show');subscribe()}
+        else{$('gate').classList.add('show');$('lgPass').value=''}
+      });
+    }};
+    sc.onerror=function(){$('lgErr').textContent='Firebaseを読み込めません。通信を確認してください。'};
+    document.head.appendChild(sc);
+  });
+  $('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();$('lgErr').textContent='';
+    cloud.auth.signInWithEmailAndPassword($('lgEmail').value.trim(),$('lgPass').value)
+      .catch(function(err){$('lgErr').textContent='ログインできません（'+err.code+'）'});
+  });
+}
+load();seed();renderList();startCloud();
+</script>
+</body>
+</html>
