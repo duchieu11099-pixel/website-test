@@ -85,7 +85,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <div class="gate" id="gate"><div class="box">
   <h2 style="margin-top:0">ログイン</h2>
   <form id="loginForm">
-    <input id="lgEmail" type="email" placeholder="メールアドレス" autocomplete="username" required>
+    <input id="lgEmail" type="email" placeholder="メールアドレス / ユーザー名" autocomplete="username" required>
     <input id="lgPass" type="password" placeholder="パスワード" autocomplete="current-password" required>
     <button class="btn" type="submit">ログイン</button>
   </form>
@@ -298,7 +298,7 @@ function startCloud(){
   });
   $('loginForm').addEventListener('submit',function(e){
     e.preventDefault();$('lgErr').textContent='';
-    cloud.auth.signInWithEmailAndPassword($('lgEmail').value.trim(),$('lgPass').value)
+    var em=$('lgEmail').value.trim().toLowerCase();if(em.indexOf('@')<0)em+='@takemuraken.local';cloud.auth.signInWithEmailAndPassword(em,$('lgPass').value)
       .catch(function(err){$('lgErr').textContent='ログインできません（'+err.code+'）'});
   });
 }
